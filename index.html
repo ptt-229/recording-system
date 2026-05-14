@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link href="https://fonts.googleapis.com/css2?family=K2D:wght@300;400;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    :root {
+      --dark-green: #004d40;
+      --light-blue: #e3f2fd;
+      --gold-gradient: linear-gradient(90deg, #d4af37, #f9e29c, #d4af37);
+    }
+
+    * { box-sizing: border-box; }
+
+    body { font-family: 'K2D', sans-serif; margin: 0; background-color: #f5f5f5; display: flex; height: 100vh; overflow: hidden; }
+
+    /* Layout */
+    .sidebar { width: 280px; background-color: var(--dark-green); color: white; display: flex; flex-direction: column; padding: 20px 15px; box-shadow: 2px 0 10px rgba(0,0,0,0.1); position: relative; z-index: 9999; }
+    .main-content { flex: 1; padding: 30px; overflow-y: auto; position: relative; z-index: 1; }
+
+    /* Sidebar Items */
+    .sidebar-logo { text-align: center; margin-bottom: 20px; border-bottom: 3px solid #d4af37; padding-bottom: 20px; }
+    .sidebar-logo img { width: 100px; height: auto; }
+    .sidebar-logo h2 { font-size: 16px; margin: 10px 0 0 0; line-height: 1.4; }
+    
+    .menu-item { 
+      display: block; width: 100%; text-align: left;
+      padding: 15px 20px; border-radius: 10px; cursor: pointer; 
+      margin-bottom: 10px; transition: all 0.3s ease; 
+      font-size: 18px; font-weight: 600; background: rgba(255,255,255,0.05); 
+      border: none; color: white; font-family: 'K2D', sans-serif;
+    }
+    .menu-item:hover { background: rgba(255,255,255,0.2); transform: translateX(5px); }
+    .menu-item:active { transform: scale(0.98); }
+
+    /* Content Area */
+    .content-section { display: none; background: transparent; padding: 0; margin: auto; max-width: 1000px; }
+    
+    /* Box Styles */
+    .content-box { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .form-bg { background-color: var(--light-blue) !important; }
+    
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    .full-width { grid-column: span 2; }
+
+    label { display: block; margin: 10px 0 5px; font-weight: 600; color: #333; }
+    input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; font-family: 'K2D'; box-sizing: border-box; }
+
+    .btn-submit { background: var(--dark-green); color: white; border: none; padding: 15px; border-radius: 10px; cursor: pointer; width: 100%; font-size: 18px; margin-top: 30px; font-family: 'K2D'; }
+    
+    /* Action Buttons in Modal */
+    .btn-edit, .btn-delete, .btn-print, .btn-cancel-edit { border: none; padding: 10px 15px; border-radius: 8px; cursor: pointer; font-family: 'K2D'; font-size: 14px; font-weight: bold; color: white; }
+    .btn-edit { background: #0284c7; } .btn-delete { background: #dc2626; } .btn-print { background: #16a34a; } .btn-cancel-edit { background: #6b7280; display: none; margin-top: 10px; width: 100%; }
+
+    /* Teacher/District Card */
+    .grid-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; margin-top: 15px; }
+    .card { background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); cursor: pointer; transition: 0.3s; text-align: center; padding-bottom: 15px; border: 1px solid #eee; display: flex; flex-direction: column; justify-content: center; }
+    .card:hover { transform: scale(1.03); }
+    .card img { width: 100%; height: 350px; object-fit: contain; background-color: #ffffff; padding: 5px; }
+    .card-name { padding: 15px 10px; font-weight: 600; font-size: 16px; color: var(--dark-green); }
+
+    /* Student Card */
+    .student-card { background: #f9f9f9; padding: 15px; border-radius: 12px; margin-bottom: 15px; border-left: 6px solid var(--dark-green); display: flex; gap: 20px; align-items: center; cursor: pointer; transition: 0.2s; }
+    .student-card:hover { background: #f0f0f0; transform: translateX(5px); }
+    .student-img-mini { width: 80px; height: 100px; border-radius: 8px; object-fit: cover; background: #eee; border: 1px solid #ddd; }
+    .student-info-text { flex-grow: 1; font-size: 14px; }
+    .student-info-text strong { font-size: 16px; color: var(--dark-green); display: block; margin-bottom: 5px; }
+
+    .btn-back { display: inline-block; margin-bottom: 20px; cursor: pointer; color: var(--dark-green); font-weight: bold; text-decoration: underline; }
+    .checkbox-group { display: flex; flex-wrap: wrap; gap: 15px; background: #fff; padding: 10px; border-radius: 10px; }
+    .checkbox-group label { display: inline; font-weight: 400; cursor: pointer; }
+    .checkbox-group input { width: auto; margin-right: 5px; cursor: pointer;}
+
+    /* Modal Styling */
+    .detail-table { width: 100%; border-collapse: collapse; margin-top: 10px; text-align: left; }
+    .detail-table th { width: 35%; background: #f2f2f2; padding: 8px; border: 1px solid #ddd; font-size: 14px; }
+    .detail-table td { padding: 8px; border: 1px solid #ddd; font-size: 14px; }
+    .swal-img { max-width: 200px; border-radius: 10px; margin-bottom: 15px; border: 3px solid var(--dark-green); display: block; margin-left: auto; margin-right: auto; cursor: pointer; }
+
+    /* ตารางข้อมูลล่าสุด */
+    .recent-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 15px; }
+    .recent-table th { background-color: var(--dark-green); color: white; padding: 12px 15px; font-weight: 600; white-space: nowrap; }
+    .recent-table td { padding: 12px 15px; border-bottom: 1px solid #eee; white-space: nowrap; color: #444; }
+    .recent-table tr:hover { background-color: #f0fdf4; }
+    .recent-table th:first-child { border-top-left-radius: 8px; }
+    .recent-table th:last-child { border-top-right-radius: 8px; }
+
+    /* Styles for Printing */
+    @media print {
+      body * { visibility: hidden; }
+      .swal2-container, .swal2-container * { visibility: visible; }
+      .swal2-container { position: absolute; left: 0; top: 0; width: 100%; z-index: 9999; }
+      .btn-edit, .btn-delete, .btn-print, .swal2-actions { display: none !important; }
+      .detail-table th, .detail-table td { font-size: 12px; }
+    }
+
+    /* ========================================= */
+    /* ส่วนของ Mobile Responsive (ปรับสำหรับหน้าจอเล็ก) */
+    /* ========================================= */
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column; /* ดันเมนูไปด้านบนสุด */
+      }
+      .sidebar {
+        width: 100%;
+        padding: 15px;
+        flex-direction: row; /* เรียงปุ่มและโลโก้แนวนอนสลับแนวตั้ง */
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .sidebar-logo {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        border-bottom: 1px solid rgba(255,255,255,0.2);
+        padding-bottom: 10px;
+        margin-bottom: 15px;
+      }
+      .sidebar-logo img { width: 60px; }
+      .sidebar-logo h2 { margin: 0; text-align: left; font-size: 15px; }
+      
+      .menu-item {
+        width: 48%; /* แบ่งปุ่มละครึ่งจอ */
+        text-align: center;
+        font-size: 15px;
+        padding: 10px;
+        margin-bottom: 0;
+      }
+      
+      .main-content { padding: 15px; }
+      
+      .content-box { padding: 20px 15px; }
+      
+      /* บังคับแบบฟอร์มให้เป็น 1 คอลัมน์ ไม่ล้นจอ */
+      .form-grid { grid-template-columns: 1fr; }
+      .full-width { grid-column: span 1; }
+      
+      .recent-table { font-size: 13px; }
+      .recent-table th, .recent-table td { padding: 8px 10px; }
+      
+      .student-card { flex-direction: column; text-align: center; }
+      .student-card img { width: 120px; height: 150px; }
+      
+      /* ปรับหน้าต่าง Popup ไม่ให้ทะลุขอบในมือถือ */
+      .swal2-popup { width: 95% !important; padding: 15px !important; }
+      .detail-table th, .detail-table td { font-size: 12px; }
+      .swal-img { max-width: 150px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <img src="https://img2.pic.in.th/000ac3156996f8d3f82f03e25393bd1f.png" alt="Logo">
+    <h2>ระบบบันทึกข้อมูลผู้เรียนรายบุคคล<br>ศูนย์ส่งเสริมการเรียนรู้<br>ระดับอำเภอพุทธมณฑล</h2>
+  </div>
+  
+  <button class="menu-item" onclick="showStudentForm()">👤 ผู้เรียน</button>
+  <button class="menu-item" onclick="loginTeacher()">👨‍🏫 ครูผู้สอน</button>
+</div>
+
+<div class="main-content">
+  
+  <div id="studentForm" class="content-section" style="display:block;">
+    <div class="content-box form-bg">
+      <h2 style="text-align:center; color: var(--dark-green); margin-top:0;">บันทึกข้อมูล</h2>
+      
+      <form id="regForm">
+        <input type="hidden" id="editRowIndex" value="">
+        <input type="hidden" id="existingPhotoUrl" value="">
+        <input type="hidden" id="existingTimestamp" value="">
+
+        <div class="form-grid">
+          <div><label>คำนำหน้า</label><select name="prefix" required><option value="">-- เลือก --</option><option>ด.ช.</option><option>ด.ญ.</option><option>นาย</option><option>นาง</option><option>นางสาว</option></select></div>
+          <div><label>ชื่อ-นามสกุล</label><input type="text" name="fullName" placeholder="ไม่ต้องระบุคำนำหน้า" required></div>
+          <div><label>วัน/เดือน/ปีเกิด</label><input type="date" name="birthDate" required></div>
+          <div><label>อายุ</label><input type="number" name="age" placeholder="ปี" required></div>
+          <div><label>เบอร์โทร</label><input type="tel" name="phone" placeholder="08x-xxxxxxx" required></div>
+          <div><label>อาศัยอยู่กับใคร</label><input type="text" name="livingWith" required></div>
+          <div><label>ระดับชั้น</label><select name="level" required><option value="">-- เลือก --</option><option>ประถม</option><option>ม.ต้น</option><option>ม.ปลาย</option></select></div>
+          <div><label>ตำบล</label><select name="subDistrict" required><option value="">-- เลือก --</option><option>ศาลายา</option><option>คลองโยง</option><option>มหาสวัสดิ์</option></select></div>
+          <div class="full-width">
+            <label>ครูผู้สอน</label>
+            <select name="teacher" required>
+              <option value="">-- เลือกครูผู้สอน --</option>
+              <option>นางกัญญาทิพ เสนาะวงศ์ (ครูกัน)</option><option>นางสาวนงนุช สถาพร (ครูนุช)</option><option>นางสาวนริศรา อิ่มวงษ์ (ครูไอซ์)</option>
+              <option>นางสาววลีพร ใจตั้ง (ครูวลี)</option><option>นางสาวศุวาริน เกิดวัน (ครูสุ)</option><option>นางสาวเจนจิรา ธินาพิมพ์ (ครูเจน)</option>
+              <option>นางสาวอภิญญา มะลิลา (ครูเนย)</option><option>นางสาวเนตรนภา ธินาพิมพ์ (ครูโบว์)</option><option>นางสาวจุฑามาศ ถาพร (ครูแบม)</option>
+            </select>
+          </div>
+          <div><label>รูปแบบการเรียน</label><select name="studyType"><option>พบกลุ่ม</option><option>ออนไลน์</option></select></div>
+          <div><label>การทำงาน</label><select name="jobStatus" onchange="toggleJobFields(this.value)"><option value="ว่างงาน">ว่างงาน</option><option value="ทำงาน">ทำงาน</option></select></div>
+          <div class="job-field" style="display:none"><label>สถานที่ทำงาน</label><input type="text" name="workPlace"></div>
+          <div class="job-field" style="display:none"><label>ตำแหน่ง</label><input type="text" name="jobTitle"></div>
+          <div class="job-field" style="display:none"><label>วันหยุด</label><select name="dayOff"><option value="">-- เลือก --</option><option>วันจันทร์</option><option>วันอังคาร</option><option>วันพุธ</option><option>วันพฤหัสบดี</option><option>วันศุกร์</option><option>วันเสาร์</option><option>วันอาทิตย์</option></select></div>
+          <div><label>อาชีพในอนาคตที่ใฝ่ฝัน</label><input type="text" name="dreamJob"></div>
+          <div class="full-width"><label>ความสามารถพิเศษ</label><textarea name="specialSkill" rows="2"></textarea></div>
+          <div><label>วิชาที่ชอบ</label><input type="text" name="favSubject"></div>
+          <div><label>วิชาที่ไม่ชอบ</label><input type="text" name="unfavSubject"></div>
+          <div class="full-width"><label>เป้าหมายในการเรียน</label><input type="text" name="goal"></div>
+          <div class="full-width"><label>กิจกรรมที่อยากให้จัด</label><input type="text" name="activity"></div>
+          <div class="full-width"><label>อุปกรณ์การเรียน</label><div class="checkbox-group"><label><input type="checkbox" name="tools" value="โทรศัพท์"> โทรศัพท์</label><label><input type="checkbox" name="tools" value="ไอแพด"> ไอแพด</label><label><input type="checkbox" name="tools" value="แท็ปเล็ต"> แท็ปเล็ต</label><label><input type="checkbox" name="tools" value="คอมพิวเตอร์"> คอมพิวเตอร์</label><label><input type="checkbox" name="tools" value="โน้ตบุค"> โน้ตบุค</label></div></div>
+          <div class="full-width"><label>โซเชียลมีเดีย</label><div class="checkbox-group"><label><input type="checkbox" name="social" value="Line"> Line</label><label><input type="checkbox" name="social" value="Facebook"> Facebook</label><label><input type="checkbox" name="social" value="TikTok"> TikTok</label><label><input type="checkbox" name="social" value="IG"> IG</label><label><input type="checkbox" name="social" value="X"> X</label><label><input type="checkbox" name="social" value="Youtube"> Youtube</label></div></div>
+          <div class="full-width"><label>อัพโหลดรูปถ่ายผู้เรียน</label><input type="file" id="fileInput" accept="image/*"></div>
+        </div>
+        <button type="button" class="btn-submit" onclick="submitForm()">💾 บันทึกข้อมูล</button>
+        <button type="button" class="btn-cancel-edit" onclick="clearForm()">❌ ยกเลิกการแก้ไข</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="teacherView" class="content-section">
+    <div id="teacherContent"></div>
+  </div>
+
+</div>
+
+<script>
+  const teacherImages = {
+    'นางสาววลีพร ใจตั้ง (ครูวลี)': 'https://img1.pic.in.th/images/Gemini_Generated_Image_jtbeayjtbeayjtbe.png',
+    'นางสาวอภิญญา มะลิลา (ครูเนย)': 'https://img2.pic.in.th/Gemini_Generated_Image_k44vvqk44vvqk44v.png',
+    'นางสาวศุวาริน เกิดวัน (ครูสุ)': 'https://img1.pic.in.th/images/messageImage_1773207173707.jpg',
+    'นางสาวเจนจิรา ธินาพิมพ์ (ครูเจน)': 'https://img1.pic.in.th/images/Gemini_Generated_Image_o8zeeio8zeeio8ze.png',
+    'นางสาวเนตรนภา ธินาพิมพ์ (ครูโบว์)': 'https://img1.pic.in.th/images/Gemini_Generated_Image_q6shs4q6shs4q6sh.png',
+    'นางสาวจุฑามาศ ถาพร (ครูแบม)': 'https://img1.pic.in.th/images/Gemini_Generated_Image_d32ycvd32ycvd32y.png'
+  };
+
+  let allData = [];
+  let currentFiltered = [];
+  let isTeacherMode = false; 
+
+  function loginTeacher() {
+    if (isTeacherMode) {
+      showSection('teacherView');
+      loadTeacherSummary();
+      return;
+    }
+
+    if (typeof Swal === 'undefined') {
+      let pass = prompt("🔐 เข้าสู่ระบบครูผู้สอน\nกรุณาใส่รหัสผ่าน:");
+      if (pass === '123456') {
+        isTeacherMode = true;
+        alert("เข้าสู่ระบบเรียบร้อย");
+        showSection('teacherView');
+        loadTeacherSummary();
+      } else if (pass !== null && pass !== '') {
+        alert("❌ รหัสผ่านไม่ถูกต้อง");
+      }
+      return;
+    }
+    
+    Swal.fire({
+      title: '🔐 เข้าสู่ระบบครูผู้สอน',
+      input: 'password',
+      inputPlaceholder: 'ใส่รหัสผ่าน...',
+      showCancelButton: true,
+      confirmButtonText: 'เข้าสู่ระบบ',
+      cancelButtonText: 'ยกเลิก',
+      confirmButtonColor: '#004d40'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        if (result.value === '123456') {
+          isTeacherMode = true;
+          Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'เข้าสู่ระบบครูผู้สอนเรียบร้อย', timer: 1500, showConfirmButton: false });
+          showSection('teacherView');
+          loadTeacherSummary();
+        } else {
+          Swal.fire({ icon: 'error', title: 'รหัสผ่านผิด', text: 'กรุณาลองใหม่อีกครั้ง' });
+        }
+      }
+    });
+  }
+
+  function showSection(id) {
+    document.querySelectorAll('.content-section').forEach(s => s.style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+    if(id === 'studentForm') clearForm();
+  }
+
+  function showStudentForm() { showSection('studentForm'); }
+
+  function toggleJobFields(val) {
+    document.querySelectorAll('.job-field').forEach(f => f.style.display = (val === 'ทำงาน' ? 'block' : 'none'));
+  }
+
+  function getCheckedValues(name) { return Array.from(document.querySelectorAll(`input[name="${name}"]:checked`)).map(cb => cb.value).join(', '); }
+  
+  function setCheckedValues(name, valuesString) {
+    const checkboxes = document.querySelectorAll(`input[name="${name}"]`);
+    checkboxes.forEach(cb => cb.checked = false);
+    if(!valuesString) return;
+    const vals = valuesString.split(',').map(s => s.trim());
+    checkboxes.forEach(cb => { if(vals.includes(cb.value)) cb.checked = true; });
+  }
+
+  function getDirectDriveUrl(url) {
+    if (!url) return '';
+    let idMatch = url.match(/\/d\/(.+?)\//) || url.match(/id=(.+?)(&|$)/);
+    return (idMatch && idMatch[1]) ? 'https://drive.google.com/thumbnail?id=' + idMatch[1] + '&sz=w800' : url; 
+  }
+
+  function clearForm() {
+    document.getElementById('regForm').reset();
+    document.getElementById('editRowIndex').value = '';
+    document.getElementById('existingPhotoUrl').value = '';
+    document.getElementById('existingTimestamp').value = '';
+    document.querySelector('.btn-submit').innerText = '💾 บันทึกข้อมูล';
+    document.querySelector('.btn-cancel-edit').style.display = 'none';
+    toggleJobFields('ว่างงาน');
+    setCheckedValues('tools', '');
+    setCheckedValues('social', '');
+  }
+
+  function submitForm() {
+    const form = document.getElementById('regForm');
+    if(!form.fullName.value || !form.teacher.value) { 
+       if(typeof Swal !== 'undefined') Swal.fire('คำเตือน', 'กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน', 'warning'); 
+       else alert("กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน");
+       return; 
+    }
+
+    const file = document.getElementById('fileInput').files[0];
+    const btn = document.querySelector('.btn-submit');
+    btn.disabled = true; btn.innerText = "กำลังดำเนินการ...";
+
+    const processSave = (base64 = "", type = "", name = "") => {
+      const data = {
+        editRowIndex: document.getElementById('editRowIndex').value,
+        existingPhotoUrl: document.getElementById('existingPhotoUrl').value,
+        existingTimestamp: document.getElementById('existingTimestamp').value,
+        prefix: form.prefix.value, fullName: form.fullName.value, birthDate: form.birthDate.value, age: form.age.value,
+        phone: form.phone.value, livingWith: form.livingWith.value, level: form.level.value, subDistrict: form.subDistrict.value,
+        teacher: form.teacher.value, studyType: form.studyType.value, jobStatus: form.jobStatus.value,
+        workPlace: form.workPlace.value, jobTitle: form.jobTitle.value, dayOff: form.dayOff.value,
+        dreamJob: form.dreamJob.value, specialSkill: form.specialSkill.value, favSubject: form.favSubject.value,
+        unfavSubject: form.unfavSubject.value, goal: form.goal.value, activity: form.activity.value,
+        tools: getCheckedValues('tools'), social: getCheckedValues('social'),
+        userPhoto: base64, photoType: type, photoName: name
+      };
+      
+      google.script.run.withSuccessHandler((msg) => {
+        if(typeof Swal !== 'undefined') Swal.fire('สำเร็จ', msg, 'success');
+        else alert(msg);
+        clearForm();
+        btn.disabled = false;
+        if(isTeacherMode && data.editRowIndex) { showSection('teacherView'); loadTeacherSummary(); }
+      }).uploadFileAndSaveData(data);
+    };
+
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = e => processSave(e.target.result, file.type, file.name);
+      reader.readAsDataURL(file);
+    } else { processSave(); }
+  }
+
+  /* --- ระบบแสดงข้อมูลฝั่งครู --- */
+  function loadTeacherSummary() {
+    document.getElementById('teacherContent').innerHTML = "<div class='content-box'><p style='text-align:center'>กำลังดึงข้อมูล...</p></div>";
+    google.script.run.withSuccessHandler(data => { allData = data; renderDistricts(); }).getStudentData();
+  }
+
+  function renderDistricts() {
+    // ฟังก์ชันคำนวณสรุปยอดผู้เรียนตามระดับชั้น
+    const getSummary = (districtName) => {
+      let prathom = 0, maton = 0, maplai = 0;
+      allData.forEach(r => {
+        if (r[8] === districtName) { // คอลัมน์ I = ตำบล
+          if (r[7] === 'ประถม') prathom++; // คอลัมน์ H = ระดับชั้น
+          if (r[7] === 'ม.ต้น') maton++;
+          if (r[7] === 'ม.ปลาย') maplai++;
+        }
+      });
+      return `<div style="color: rgba(255,255,255,0.9); font-size: 14px; padding-bottom: 20px;">
+                ประถม: ${prathom} | ม.ต้น: ${maton} | ม.ปลาย: ${maplai}
+              </div>`;
+    };
+
+    // 1. ส่วนการ์ดเลือกตำบล (พร้อมสรุปข้อมูล)
+    let html = `
+      <div class="content-box">
+        <h3 style="margin-top: 0; color: var(--dark-green);">📍 เลือกตำบล</h3>
+        <div class="grid-view">
+          <div class="card" style="background-color: #e91e63; border: none; padding: 0;" onclick="renderTeachers('ศาลายา')">
+            <div class="card-name" style="color: white; padding: 20px 10px 5px; font-size: 18px;">ตำบลศาลายา</div>
+            ${getSummary('ศาลายา')}
+          </div>
+          <div class="card" style="background-color: #0ea5e9; border: none; padding: 0;" onclick="renderTeachers('คลองโยง')">
+            <div class="card-name" style="color: white; padding: 20px 10px 5px; font-size: 18px;">ตำบลคลองโยง</div>
+            ${getSummary('คลองโยง')}
+          </div>
+          <div class="card" style="background-color: #9c27b0; border: none; padding: 0;" onclick="renderTeachers('มหาสวัสดิ์')">
+            <div class="card-name" style="color: white; padding: 20px 10px 5px; font-size: 18px;">ตำบลมหาสวัสดิ์</div>
+            ${getSummary('มหาสวัสดิ์')}
+          </div>
+        </div>
+      </div>`;
+
+    // 2. ส่วนตารางข้อมูลล่าสุด
+    html += `
+      <div class="content-box">
+        <h3 style="margin-top: 0; margin-bottom: 15px; color: var(--dark-green); border-bottom: 2px solid #eee; padding-bottom: 10px;">
+          🕒 ข้อมูลผู้เรียนที่ลงทะเบียนล่าสุด
+        </h3>
+        <div style="overflow-x: auto;">
+          <table class="recent-table">
+            <thead>
+              <tr>
+                <th>คำนำหน้า</th>
+                <th>ชื่อ-นามสกุล</th>
+                <th>อายุ</th>
+                <th>เบอร์โทร</th>
+                <th>ระดับชั้น</th>
+                <th>ตำบล</th>
+                <th>ครูผู้สอน</th>
+              </tr>
+            </thead>
+            <tbody>`;
+
+    let recentData = [...allData].reverse();
+    
+    if(recentData.length === 0) {
+      html += `<tr><td colspan="7" style="text-align:center; padding: 20px; color: #666;">ยังไม่มีข้อมูลผู้เรียนในระบบ</td></tr>`;
+    } else {
+      let displayData = recentData.slice(0, 20);
+      displayData.forEach(r => {
+        html += `
+          <tr>
+            <td>${r[1]}</td> 
+            <td>${r[2]}</td> 
+            <td>${r[4]}</td> 
+            <td>${r[5]}</td> 
+            <td>${r[7]}</td> 
+            <td>${r[8]}</td> 
+            <td>${r[9]}</td> 
+          </tr>`;
+      });
+    }
+
+    html += `</tbody></table></div></div>`;
+    document.getElementById('teacherContent').innerHTML = html;
+  }
+
+  function renderTeachers(dist) {
+    let teachers = [];
+    if(dist === 'ศาลายา') teachers = ['นางสาวศุวาริน เกิดวัน (ครูสุ)', 'นางสาวจุฑามาศ ถาพร (ครูแบม)'];
+    if(dist === 'มหาสวัสดิ์') teachers = ['นางสาววลีพร ใจตั้ง (ครูวลี)', 'นางสาวอภิญญา มะลิลา (ครูเนย)'];
+    if(dist === 'คลองโยง') teachers = ['นางสาวเจนจิรา ธินาพิมพ์ (ครูเจน)', 'นางสาวเนตรนภา ธินาพิมพ์ (ครูโบว์)'];
+
+    let html = `
+      <div class="content-box">
+        <div class="btn-back" onclick="renderDistricts()">⬅ กลับไปหน้าตำบล</div>
+        <h3 style="margin-top: 0;">ครูประจำตำบล ${dist}</h3>
+        <div class="grid-view">`;
+    
+    teachers.forEach(t => {
+      html += `<div class="card" onclick="renderLevels('${t}')">
+        <img src="${teacherImages[t] || 'https://via.placeholder.com/300'}" alt="${t}">
+        <div class="card-name">${t}</div>
+      </div>`;
+    });
+    
+    document.getElementById('teacherContent').innerHTML = html + `</div></div>`;
+  }
+
+  function renderLevels(teacherName) {
+    document.getElementById('teacherContent').innerHTML = `
+      <div class="content-box">
+        <div class="btn-back" onclick="loadTeacherSummary()">⬅ กลับไปเลือกครู</div>
+        <h3 style="margin-top: 0;">ครูผู้สอน: ${teacherName}</h3>
+        <div class="grid-view">
+          <div class="card" onclick="renderStudents('${teacherName}', 'ประถม')"><div class="card-name">ประถมศึกษา</div></div>
+          <div class="card" onclick="renderStudents('${teacherName}', 'ม.ต้น')"><div class="card-name">มัธยมศึกษาตอนต้น</div></div>
+          <div class="card" onclick="renderStudents('${teacherName}', 'ม.ปลาย')"><div class="card-name">มัธยมศึกษาตอนปลาย</div></div>
+        </div>
+      </div>`;
+  }
+
+  function renderStudents(teacher, level) {
+    currentFiltered = allData.filter(r => r[9].includes(teacher) && r[7] === level);
+    let html = `
+      <div class="content-box">
+        <div class="btn-back" onclick="renderLevels('${teacher}')">⬅ กลับไปเลือกระดับชั้น</div>
+        <h3 style="margin-top: 0;">รายชื่อนักเรียนระดับ ${level} (${teacher})</h3>`;
+    
+    if(currentFiltered.length === 0) {
+      html += "<p>ยังไม่มีข้อมูลผู้เรียน</p>";
+    } else {
+      currentFiltered.forEach((r, index) => {
+        const displayPhotoUrl = r[23] ? getDirectDriveUrl(r[23]) : 'https://via.placeholder.com/100x120?text=No+Photo';
+        html += `
+        <div class="student-card" onclick="showStudentDetails(${index})">
+          <img src="${displayPhotoUrl}" class="student-img-mini" alt="Photo">
+          <div class="student-info-text">
+            <strong>👤 ${r[1]}${r[2]} (อายุ ${r[4]} ปี)</strong>
+            📞 เบอร์โทร: ${r[5]} | 📍 อยู่กับ: ${r[6]}<br>
+            📖 รูปแบบ: ${r[10]} | 💼 งาน: ${r[11]}
+          </div>
+        </div>`;
+      });
+    }
+    document.getElementById('teacherContent').innerHTML = html + `</div>`;
+  }
+
+  window.viewFullImage = function(url) {
+    if(typeof Swal !== 'undefined') {
+      Swal.fire({ imageUrl: url, imageAlt: 'Student Photo', width: 'auto', showConfirmButton: false, background: 'transparent' });
+    } else {
+      window.open(url, '_blank');
+    }
+  }
+
+  function showStudentDetails(idx) {
+    const r = currentFiltered[idx];
+    const displayPhotoUrl = r[23] ? getDirectDriveUrl(r[23]) : 'https://via.placeholder.com/200?text=No+Photo';
+    
+    let actionsHTML = '';
+    if(isTeacherMode) {
+      actionsHTML = `
+        <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <button class="btn-edit" onclick="triggerEdit(${idx})">✏️ แก้ไขข้อมูล</button>
+          <button class="btn-delete" onclick="triggerDelete(${r[24]})">🗑️ ลบข้อมูล</button>
+          <button class="btn-print" onclick="window.print()">🖨️ สั่งพิมพ์</button>
+        </div>`;
+    }
+
+    let content = `
+      <img src="${displayPhotoUrl}" class="swal-img" onclick="viewFullImage('${displayPhotoUrl}')" title="คลิกเพื่อขยายรูป"><br>
+      <div style="overflow-x: auto;">
+        <table class="detail-table">
+          <tr><th>ชื่อ-นามสกุล</th><td>${r[1]}${r[2]}</td></tr>
+          <tr><th>วันเกิด / อายุ</th><td>${r[3]} (${r[4]} ปี)</td></tr>
+          <tr><th>เบอร์โทรศัพท์</th><td>${r[5]}</td></tr>
+          <tr><th>ที่พักอาศัย</th><td>อยู่กับ ${r[6]}</td></tr>
+          <tr><th>ระดับชั้น / ตำบล</th><td>${r[7]} / ${r[8]}</td></tr>
+          <tr><th>ครูผู้สอน</th><td>${r[9]}</td></tr>
+          <tr><th>รูปแบบการเรียน</th><td>${r[10]}</td></tr>
+          <tr><th>สถานะการทำงาน</th><td>${r[11]}</td></tr>
+          <tr><th>สถานที่ทำงาน</th><td>${r[12]}</td></tr>
+          <tr><th>ตำแหน่ง / วันหยุด</th><td>${r[13]} (หยุด ${r[14]})</td></tr>
+          <tr><th>อาชีพในฝัน</th><td>${r[15]}</td></tr>
+          <tr><th>ความสามารถพิเศษ</th><td>${r[16]}</td></tr>
+          <tr><th>วิชาที่ชอบ</th><td>${r[17]}</td></tr>
+          <tr><th>วิชาที่ไม่ชอบ</th><td>${r[18]}</td></tr>
+          <tr><th>เป้าหมาย/กิจกรรม</th><td>${r[19]} / ${r[20]}</td></tr>
+          <tr><th>อุปกรณ์ที่ใช้</th><td>${r[21]}</td></tr>
+          <tr><th>โซเชียลมีเดีย</th><td>${r[22]}</td></tr>
+        </table>
+      </div>
+      ${actionsHTML}
+    `;
+
+    if(typeof Swal !== 'undefined') {
+      Swal.fire({ title: 'ข้อมูลผู้เรียนโดยละเอียด', html: content, width: '700px', showConfirmButton: true, confirmButtonText: 'ปิดหน้าต่าง', confirmButtonColor: '#004d40' });
+    }
+  }
+
+  function triggerEdit(idx) {
+    if(typeof Swal !== 'undefined') Swal.close();
+    const r = currentFiltered[idx];
+    const form = document.getElementById('regForm');
+    
+    form.prefix.value = r[1]; form.fullName.value = r[2]; form.birthDate.value = r[3]; form.age.value = r[4];
+    form.phone.value = r[5]; form.livingWith.value = r[6]; form.level.value = r[7]; form.subDistrict.value = r[8];
+    form.teacher.value = r[9]; form.studyType.value = r[10]; form.jobStatus.value = r[11];
+    form.workPlace.value = r[12]; form.jobTitle.value = r[13]; form.dayOff.value = r[14];
+    form.dreamJob.value = r[15]; form.specialSkill.value = r[16]; form.favSubject.value = r[17];
+    form.unfavSubject.value = r[18]; form.goal.value = r[19]; form.activity.value = r[20];
+    
+    toggleJobFields(r[11]);
+    setCheckedValues('tools', r[21]); setCheckedValues('social', r[22]);
+
+    document.getElementById('editRowIndex').value = r[24]; 
+    document.getElementById('existingPhotoUrl').value = r[23];
+    document.getElementById('existingTimestamp').value = r[0];
+
+    document.querySelector('.btn-submit').innerText = '🔄 ยืนยันการแก้ไขข้อมูล';
+    document.querySelector('.btn-cancel-edit').style.display = 'block';
+    
+    showSection('studentForm');
+  }
+
+  function triggerDelete(rowNum) {
+    if(typeof Swal !== 'undefined') {
+      Swal.fire({ title: 'ยืนยันการลบข้อมูล?', text: "ข้อมูลนี้จะถูกลบออกจากระบบทันที", icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc2626', confirmButtonText: 'ใช่, ลบเลย!', cancelButtonText: 'ยกเลิก' }).then((result) => {
+        if (result.isConfirmed) {
+          Swal.fire({title: 'กำลังลบข้อมูล...', allowOutsideClick: false, didOpen: () => {Swal.showLoading()}});
+          google.script.run.withSuccessHandler((msg) => {
+            Swal.fire('ลบสำเร็จ', msg, 'success');
+            loadTeacherSummary(); 
+          }).deleteStudentData(rowNum);
+        }
+      });
+    } else {
+      if(confirm("ยืนยันการลบข้อมูล? ข้อมูลนี้จะถูกลบออกจากระบบทันที")) {
+        google.script.run.withSuccessHandler((msg) => {
+          alert(msg);
+          loadTeacherSummary(); 
+        }).deleteStudentData(rowNum);
+      }
+    }
+  }
+</script>
+</body>
+</html>
